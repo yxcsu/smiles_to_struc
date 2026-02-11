@@ -12,7 +12,6 @@ A powerful, user-friendly GUI application for visualizing chemical structures fr
 这是一个强大且易用的 GUI 应用程序，用于将 SMILES 字符串批量转换为分子结构图。基于 Python、`tkinter` 和 `RDKit` 构建。
 
 ![Screenshot](screenshot_placeholder.png)
-*(Run the app and export an image to replace this placeholder / 运行程序并导出一张图片来替换此占位符)*
 
 ## ✨ Features (功能特性)
 
@@ -38,11 +37,11 @@ Ensure you have [Anaconda](https://www.anaconda.com/) or [Miniconda](https://doc
 ```bash
 # 1. Create a new environment (recommended)
 #    创建一个新环境（推荐）
-conda create -n smartpfas python=3.9
+conda create -n smiles_to_structure python=3.9
 
 # 2. Activate the environment
 #    激活环境
-conda activate smartpfas
+conda activate smiles_to_structure
 
 # 3. Install required packages
 #    安装依赖
