@@ -28,25 +28,25 @@ class SMILESViewer:
     CARD_PAD_Y = 8              # 卡片垂直间距
     SCROLL_SPEED = 60           # 鼠标滚轮每次滚动像素数
 
-    # 配色方案 (深色主题)
-    BG_PRIMARY = "#1a1a2e"
-    BG_SECONDARY = "#16213e"
-    BG_CARD = "#0f3460"
-    BG_INPUT = "#1a1a3e"
-    FG_PRIMARY = "#e6e6fa"
-    FG_SECONDARY = "#a8a8c8"
-    FG_ACCENT = "#00d4ff"
-    FG_ACCENT2 = "#7b68ee"
-    FG_MASS = "#ffd166"
-    FG_ERROR = "#e63946"
-    BTN_BG = "#00b4d8"
-    BTN_HOVER = "#0096c7"
-    BTN_CLEAR_BG = "#e63946"
-    BTN_CLEAR_HOVER = "#c1121f"
-    BTN_EXPORT_BG = "#7b68ee"
-    BTN_EXPORT_HOVER = "#6a5acd"
-    BORDER_COLOR = "#233554"
-    HIGHLIGHT_COLOR = "#00d4ff"
+    # 配色方案 (极简白/亮色主题)
+    BG_PRIMARY = "#ffffff"
+    BG_SECONDARY = "#f0f2f5"
+    BG_CARD = "#ffffff"
+    BG_INPUT = "#f8f9fa"
+    FG_PRIMARY = "#1a1a1a"
+    FG_SECONDARY = "#5f6368"
+    FG_ACCENT = "#1a73e8"
+    FG_ACCENT2 = "#7047eb"
+    FG_MASS = "#e67e22"
+    FG_ERROR = "#d93025"
+    BTN_BG = "#1a73e8"
+    BTN_HOVER = "#1765cc"
+    BTN_CLEAR_BG = "#d93025"
+    BTN_CLEAR_HOVER = "#b3261e"
+    BTN_EXPORT_BG = "#34a853"
+    BTN_EXPORT_HOVER = "#2d9248"
+    BORDER_COLOR = "#dadce0"
+    HIGHLIGHT_COLOR = "#1a73e8"
 
     def __init__(self, root):
         self.root = root
@@ -74,9 +74,12 @@ class SMILESViewer:
         self._row_height = 0        # 每行高度（像素）
         self._total_rows = 0        # 总行数
 
-        # ── 勾选框变量 ──
+        # ── 勾选框与交互变量 ──
         self.show_smiles_var = tk.BooleanVar(value=True)
         self.show_mass_var = tk.BooleanVar(value=False)
+        self.zoom_var = tk.IntVar(value=280)    # 分子图片尺寸
+        self.cols_var = tk.IntVar(value=5)      # 每行显示的列数
+        self.export_res_var = tk.DoubleVar(value=2.0) # 导出分辨率倍率
 
         self._apply_styles()
         self._build_ui()
@@ -138,9 +141,9 @@ class SMILESViewer:
                              font=("Consolas", 11),
                              bg=self.BG_INPUT, fg=self.FG_PRIMARY,
                              insertbackground=self.FG_ACCENT,
-                             selectbackground=self.FG_ACCENT2,
+                             selectbackground=self.BG_SECONDARY,
                              relief="flat", bd=0,
-                             highlightthickness=2,
+                             highlightthickness=1,
                              highlightcolor=self.HIGHLIGHT_COLOR,
                              highlightbackground=self.BORDER_COLOR)
         self.entry.pack(side="left", fill="x", expand=True, ipady=4)
@@ -158,32 +161,57 @@ class SMILESViewer:
         self._make_button(btn_frame, "📋  示例", self._on_example,
                           "#2d6a4f", "#1b4332").pack(side="left", padx=(0, 16))
 
+        # ── 辅助设置区 ──
+        settings_frame = tk.Frame(self.root, bg=self.BG_PRIMARY)
+        settings_frame.pack(fill="x", padx=24, pady=(10, 0))
+
         # 勾选框
-        sep_v = tk.Frame(btn_frame, bg=self.BORDER_COLOR, width=1)
-        sep_v.pack(side="left", fill="y", padx=(0, 12), pady=2)
-
-        tk.Label(btn_frame, text="显示:", bg=self.BG_PRIMARY,
-                 fg=self.FG_SECONDARY, font=("Segoe UI", 10)).pack(side="left", padx=(0, 4))
-
+        tk.Label(settings_frame, text="显示内容:", bg=self.BG_PRIMARY,
+                 fg=self.FG_SECONDARY, font=("Segoe UI", 9, "bold")).pack(side="left", padx=(0, 4))
         tk.Checkbutton(
-            btn_frame, text="SMILES", variable=self.show_smiles_var,
+            settings_frame, text="SMILES", variable=self.show_smiles_var,
             bg=self.BG_PRIMARY, fg=self.FG_PRIMARY,
-            selectcolor=self.BG_SECONDARY, activebackground=self.BG_PRIMARY,
-            activeforeground=self.FG_PRIMARY, font=("Segoe UI", 10),
+            selectcolor="white", activebackground=self.BG_PRIMARY,
+            activeforeground=self.FG_PRIMARY, font=("Segoe UI", 9),
             command=self._on_checkbox_changed, cursor="hand2"
-        ).pack(side="left", padx=(0, 8))
-
+        ).pack(side="left", padx=(0, 4))
         tk.Checkbutton(
-            btn_frame, text="质量数", variable=self.show_mass_var,
+            settings_frame, text="质量数", variable=self.show_mass_var,
             bg=self.BG_PRIMARY, fg=self.FG_PRIMARY,
-            selectcolor=self.BG_SECONDARY, activebackground=self.BG_PRIMARY,
-            activeforeground=self.FG_PRIMARY, font=("Segoe UI", 10),
+            selectcolor="white", activebackground=self.BG_PRIMARY,
+            activeforeground=self.FG_PRIMARY, font=("Segoe UI", 9),
             command=self._on_checkbox_changed, cursor="hand2"
-        ).pack(side="left", padx=(0, 8))
+        ).pack(side="left", padx=(0, 12))
+
+        # 分隔线
+        tk.Frame(settings_frame, bg=self.BORDER_COLOR, width=1).pack(side="left", fill="y", padx=8, pady=4)
+
+        # 放大/列数设置
+        tk.Label(settings_frame, text="排列列数:", bg=self.BG_PRIMARY,
+                 fg=self.FG_SECONDARY, font=("Segoe UI", 9)).pack(side="left", padx=(4, 2))
+        col_scale = tk.Scale(settings_frame, from_=1, to=10, variable=self.cols_var,
+                              orient="horizontal", showvalue=True, bg=self.BG_PRIMARY,
+                              highlightthickness=0, length=100, command=lambda e: self._on_checkbox_changed())
+        col_scale.pack(side="left", padx=(0, 12))
+
+        tk.Label(settings_frame, text="卡片尺寸 (缩放):", bg=self.BG_PRIMARY,
+                 fg=self.FG_SECONDARY, font=("Segoe UI", 9)).pack(side="left", padx=(4, 2))
+        zoom_scale = tk.Scale(settings_frame, from_=150, to=800, variable=self.zoom_var,
+                               orient="horizontal", showvalue=True, bg=self.BG_PRIMARY,
+                               highlightthickness=0, length=150, command=lambda e: self._on_checkbox_changed())
+        zoom_scale.pack(side="left", padx=(0, 12))
+
+        # 导出分辨率
+        tk.Label(settings_frame, text="导出分辨率倍率:", bg=self.BG_PRIMARY,
+                 fg=self.FG_SECONDARY, font=("Segoe UI", 9)).pack(side="left", padx=(4, 2))
+        res_spin = tk.Spinbox(settings_frame, from_=1.0, to=10.0, increment=0.5,
+                              textvariable=self.export_res_var, width=5, bg=self.BG_INPUT,
+                              fg=self.FG_PRIMARY, bd=1, relief="flat")
+        res_spin.pack(side="left", padx=(0, 8))
 
         # 状态栏
         self.status_var = tk.StringVar(value="就绪 — 请输入 SMILES")
-        ttk.Label(btn_frame, textvariable=self.status_var,
+        ttk.Label(settings_frame, textvariable=self.status_var,
                   style="Status.TLabel").pack(side="right")
 
         # ── 分隔线 ──
@@ -230,7 +258,7 @@ class SMILESViewer:
 
     def _calc_row_height(self):
         """根据当前勾选状态计算每行像素高度"""
-        h = self.IMG_SIZE[1]    # 图片高度
+        h = self.zoom_var.get()    # 图片高度
         h += 28                 # 序号标签 + 上边距
         if self.show_smiles_var.get():
             h += 20             # SMILES 文本
@@ -307,8 +335,10 @@ class SMILESViewer:
         if canvas_w < 10 or canvas_h < 10:
             return
 
-        card_w = canvas_w // self.COLS
+        cols = self.cols_var.get()
+        card_w = canvas_w // cols
         row_h = self._row_height
+        img_size_val = self.zoom_var.get()
 
         show_smiles = self.show_smiles_var.get()
         show_mass = self.show_mass_var.get()
@@ -319,8 +349,8 @@ class SMILESViewer:
                                int((self._scroll_y + canvas_h) // row_h) + 1)
 
         for row in range(first_visible_row, last_visible_row + 1):
-            for col in range(self.COLS):
-                idx = row * self.COLS + col
+            for col in range(cols):
+                idx = row * cols + col
                 if idx >= len(self._mol_data):
                     break
 
@@ -348,10 +378,15 @@ class SMILESViewer:
 
                 # 分子图片
                 img_top = y1 + 24
-                img_cy = img_top + self.IMG_SIZE[1] // 2
+                img_cy = img_top + img_size_val // 2
 
                 if pil_img is not None:
-                    photo = ImageTk.PhotoImage(pil_img)
+                    # 动态缩放图片以适应缩放设置
+                    if pil_img.size != (img_size_val, img_size_val):
+                        display_img = pil_img.resize((img_size_val, img_size_val), Image.LANCZOS)
+                    else:
+                        display_img = pil_img
+                    photo = ImageTk.PhotoImage(display_img)
                     self._photo_refs.append(photo)
                     self.canvas.create_image(x_center, img_cy, image=photo)
                 else:
@@ -362,7 +397,7 @@ class SMILESViewer:
                         font=("Segoe UI", 12, "bold"))
 
                 # 分子结构图下方的文本信息
-                text_y = img_top + self.IMG_SIZE[1] + 6
+                text_y = img_top + img_size_val + 6
 
                 if show_smiles:
                     # 截断过长的 SMILES 以适应卡片宽度
@@ -426,7 +461,8 @@ class SMILESViewer:
         success, fail = self._prepare_molecules(smiles_list)
 
         # 计算布局参数
-        self._total_rows = (len(self._mol_data) + self.COLS - 1) // self.COLS
+        cols = self.cols_var.get()
+        self._total_rows = (len(self._mol_data) + cols - 1) // cols
         self._row_height = self._calc_row_height()
         self._virtual_height = self._total_rows * self._row_height
 
@@ -444,7 +480,7 @@ class SMILESViewer:
             parts.append(f"✓ 成功 {success}")
         if fail:
             parts.append(f"✗ 失败 {fail}")
-        parts.append(f"排列 {self._total_rows} 行 × {min(total, self.COLS)} 列")
+        parts.append(f"排列 {self._total_rows} 行 × {min(total, cols)} 列")
         self.status_var.set("  |  ".join(parts))
 
     # ────────────────────────────────────────────────────────
@@ -460,8 +496,10 @@ class SMILESViewer:
         self._display_molecules(smiles_list)
 
     def _on_checkbox_changed(self):
-        """勾选框状态改变时，重新计算行高并刷新显示"""
+        """设置项改变时，重新计算布局并刷新显示"""
         if self._mol_data:
+            cols = self.cols_var.get()
+            self._total_rows = (len(self._mol_data) + cols - 1) // cols
             self._row_height = self._calc_row_height()
             self._virtual_height = self._total_rows * self._row_height
             self._clamp_scroll()
@@ -502,11 +540,15 @@ class SMILESViewer:
         show_mass = self.show_mass_var.get()
 
         # ── 布局参数 ──
-        sub_w, sub_h = 350, 350             # 每个分子图尺寸
-        label_line_h = 18                    # 每行文字高度
-        label_padding = 6                    # 文字区上边距
+        export_scale = self.export_res_var.get()
+        base_size = self.zoom_var.get()
+        sub_w = int(base_size * export_scale)
+        sub_h = int(base_size * export_scale)
+        
+        label_line_h = int(18 * export_scale)        # 每行文字高度
+        label_padding = int(6 * export_scale)       # 文字区上边距
         n = len(valid_entries)
-        cols = min(n, self.COLS)
+        cols = self.cols_var.get()
         rows = (n + cols - 1) // cols
 
         # 计算文字区域高度
@@ -521,7 +563,7 @@ class SMILESViewer:
         total_w = cols * sub_w
         total_h = rows * cell_h
 
-        self.status_var.set(f"正在导出 {n} 个分子结构…")
+        self.status_var.set(f"正在导出 {n} 个分子结构 (分辨率倍率: {export_scale}x)…")
         self.root.update_idletasks()
 
         # ── 创建大画布并逐个绘制 ──
@@ -529,9 +571,10 @@ class SMILESViewer:
 
         try:
             # 尝试加载字体用于文字标注
+            font_size = int(12 * export_scale)
             try:
-                font = ImageFont.truetype("consola.ttf", 12)
-                font_bold = ImageFont.truetype("consolab.ttf", 12)
+                font = ImageFont.truetype("consola.ttf", font_size)
+                font_bold = ImageFont.truetype("consolab.ttf", font_size)
             except Exception:
                 font = ImageFont.load_default()
                 font_bold = font
@@ -544,9 +587,11 @@ class SMILESViewer:
                 x = c * sub_w
                 y = r * cell_h
 
-                # 绘制分子结构图（缩放到 sub_w x sub_h）
-                mol_img = pil_img.resize((sub_w, sub_h), Image.LANCZOS)
-                canvas_img.paste(mol_img, (x, y))
+                # 重新绘制分子以获得最高分辨率（保证导出清晰，不只是缩放低清图）
+                mol_img, _ = self._draw_molecule(smi, size=(sub_w, sub_h))
+                
+                if mol_img:
+                    canvas_img.paste(mol_img, (x, y))
 
                 # 绘制文字标注
                 text_y = y + sub_h + label_padding
@@ -583,6 +628,7 @@ class SMILESViewer:
             "OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O, "
             "C(C(F)(F)F)(C(F)(F)F)O, "
             "C(=O)(C(F)(F)C(F)(F)C(F)(F)C(F)(F)F)O, "
+            "O=S(=O)(O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F, "
             "c1cc(ccc1N)S(=O)(=O)N"
         )
         self.entry.delete("1.0", "end")
